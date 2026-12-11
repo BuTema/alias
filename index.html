@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Alias 18+</title>
+<meta name="description" content="Игра Alias для взрослой вечеринки на русском языке. Делите людей на команды, объясняйте слово за словом на время, а команда угадывает; есть таймер, счёт, штрафы за пропуск и правило глотков. Тёмный экран для телефона, слова про выпивку, свидания, стыдные истории и жизнь.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; }
+  /* Layout: one centered phone-width column, one screen at a time. Dark look chosen on purpose: the game is played in dim rooms. */
+  :root {
+    color-scheme: dark;
+    --bg: #150911;
+    --surface: #231019;
+    --surface-2: #311724;
+    --line: #4d2a3a;
+    --fg: #f8ecf0;
+    --muted: #bd9aa9;
+    --hot: #ff5573;
+    --hot-ink: #2a0610;
+    --amber: #ffbd45;
+    --ok: #6fdc9a;
+    --ok-ink: #05230f;
+    --t0: #ff5573;
+    --t1: #ffbd45;
+    --t2: #6fdc9a;
+    --t3: #6cc8ff;
+    --display: "Unbounded", "Manrope", system-ui, sans-serif;
+    --body: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--body);
+    font-size: 16px;
+    line-height: 1.45;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 20px 40px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wrap { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+  section { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+  h1, h2, h3, p { margin: 0; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* wordmark */
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand h1 { font-family: var(--display); font-weight: 800; font-size: 2rem; letter-spacing: -0.02em; line-height: 1; }
+  .stamp {
+    font-family: var(--display); font-weight: 800; font-size: 1rem;
+    color: var(--hot-ink); background: var(--hot);
+    border-radius: 999px; padding: 9px 11px; transform: rotate(-8deg); line-height: 1;
+  }
+  .lead { color: var(--muted); max-width: 46ch; }
+
+  /* setup groups */
+  .group { display: flex; flex-direction: column; gap: 10px; }
+  .group > h2, .label {
+    font-size: 0.75rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted);
+  }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .stepper { display: flex; align-items: center; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 4px; }
+  .stepper button { width: 44px; height: 44px; border: 0; border-radius: 10px; background: var(--surface-2); font-size: 1.4rem; font-weight: 800; }
+  .stepper button:disabled { opacity: 0.35; cursor: default; }
+  .stepper output { min-width: 3ch; text-align: center; font-family: var(--display); font-weight: 800; font-variant-numeric: tabular-nums; }
+
+  .name-row { display: flex; align-items: center; gap: 10px; }
+  .name-row input {
+    flex: 1; min-width: 0; height: 48px; padding: 0 14px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px; font-weight: 700;
+  }
+  .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; background: var(--t0); }
+  .d1 { background: var(--t1); } .d2 { background: var(--t2); } .d3 { background: var(--t3); }
+
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .seg label, .chips label { position: relative; }
+  .seg input, .chips input, .switch input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .seg span {
+    display: flex; align-items: center; justify-content: center; height: 48px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+    font-weight: 800; font-variant-numeric: tabular-nums;
+  }
+  .seg input:checked + span { background: var(--amber); border-color: var(--amber); color: #2b1a00; }
+  .seg input:focus-visible + span, .chips input:focus-visible + span, .switch input:focus-visible + .sw { outline: 3px solid var(--amber); outline-offset: 2px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips span {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px;
+    border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-weight: 700;
+  }
+  .chips small { color: var(--muted); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .chips input:checked + span { border-color: var(--hot); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--hot); }
+  .chips input:checked + span::before { content: "✓"; color: var(--hot); font-weight: 800; }
+
+  .switch { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
+  .switch .txt { display: flex; flex-direction: column; min-width: 0; }
+  .switch .txt b { font-weight: 700; }
+  .switch .txt small { color: var(--muted); }
+  .switch .sw { flex: none; width: 52px; height: 30px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); position: relative; transition: background .15s; }
+  .switch .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--muted); transition: transform .15s, background .15s; }
+  .switch input:checked + .sw { background: var(--hot); border-color: var(--hot); }
+  .switch input:checked + .sw::after { transform: translateX(22px); background: var(--hot-ink); }
+
+  /* buttons */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 56px; padding: 0 22px; border-radius: 16px; border: 1px solid transparent;
+    font-family: var(--display); font-weight: 800; font-size: 1rem; background: var(--hot); color: var(--hot-ink);
+  }
+  .btn:disabled { opacity: 0.4; cursor: default; }
+  .btn.ghost { background: transparent; color: var(--fg); border-color: var(--line); font-family: var(--body); font-weight: 800; min-height: 48px; }
+  .btn.wide { width: 100%; }
+  .link { background: none; border: 0; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; min-height: 44px; font-weight: 700; }
+  .hint { color: var(--muted); font-size: 0.875rem; }
+  .warn { color: var(--amber); font-weight: 700; }
+
+  /* scoreboard */
+  .board { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .board li {
+    display: grid; grid-template-columns: 14px minmax(0, 1fr) 2.5ch; grid-template-areas: "dot name score" "bar bar bar";
+    column-gap: 10px; row-gap: 8px; align-items: center;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px;
+  }
+  .board li.cur { border-color: var(--amber); box-shadow: inset 0 0 0 1px var(--amber); }
+  .board .dot { grid-area: dot; }
+  .board .tn { grid-area: name; font-weight: 800; overflow-wrap: anywhere; }
+  .board b { grid-area: score; font-family: var(--display); font-variant-numeric: tabular-nums; text-align: right; }
+  .board .bar { grid-area: bar; height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+  .board .bar i { display: block; height: 100%; border-radius: 999px; transition: width .4s; }
+
+  /* ready */
+  .turn { display: flex; flex-direction: column; gap: 6px; padding: 22px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; }
+  .turn .kicker { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+  .turn h2 { font-family: var(--display); font-weight: 800; font-size: clamp(1.6rem, 8vw, 2.2rem); line-height: 1.1; overflow-wrap: anywhere; text-wrap: balance; }
+  .turn p { color: var(--muted); }
+
+  /* play */
+  .timer { display: flex; flex-direction: column; gap: 10px; }
+  .timer-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+  #time { font-family: var(--display); font-weight: 800; font-size: 3.4rem; line-height: 1; font-variant-numeric: tabular-nums; }
+  #time.low { color: var(--hot); }
+  .rs { text-align: right; display: flex; flex-direction: column; }
+  .rs small { color: var(--muted); font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; font-size: 0.7rem; }
+  .rs b { font-family: var(--display); font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+  .tbar { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+  .tbar i { display: block; height: 100%; width: 100%; background: var(--amber); transform-origin: left; transition: transform .2s linear; }
+  .tbar.low i { background: var(--hot); }
+
+  .card {
+    position: relative; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px;
+    min-height: min(46vh, 340px); padding: 28px 18px; text-align: center;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 26px;
+  }
+  .card .cat { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+  #word {
+    font-family: var(--display); font-weight: 600; font-size: clamp(1.7rem, 8.2vw, 2.7rem); line-height: 1.15;
+    overflow-wrap: anywhere; hyphens: auto; text-wrap: balance; max-width: 100%;
+  }
+  .card.pop #word { animation: pop .18s ease-out; }
+  @keyframes pop { from { transform: scale(.94); opacity: .3; } to { transform: scale(1); opacity: 1; } }
+  .paused-cover {
+    position: absolute; inset: 0; border-radius: inherit; background: var(--surface);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    font-family: var(--display); font-weight: 800; font-size: 1.6rem;
+  }
+  .paused-cover small { font-family: var(--body); font-weight: 700; font-size: 0.9rem; color: var(--muted); }
+  .actions { display: grid; grid-template-columns: 1fr 1.3fr; gap: 12px; }
+  .act { min-height: 92px; border-radius: 22px; border: 1px solid var(--line); font-family: var(--display); font-weight: 800; font-size: 1.05rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+  .act small { font-family: var(--body); font-weight: 700; font-size: 0.8rem; opacity: 0.8; }
+  .act.skip { background: var(--surface-2); color: var(--fg); }
+  .act.good { background: var(--ok); border-color: var(--ok); color: var(--ok-ink); }
+  .act:active { transform: scale(.98); }
+  .play-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+
+  /* review */
+  .total { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 18px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; }
+  .total b { font-family: var(--display); font-weight: 800; font-size: 2.6rem; line-height: 1; font-variant-numeric: tabular-nums; }
+  .total span { color: var(--muted); font-weight: 700; }
+  .sips { padding: 14px 16px; border-radius: 16px; background: var(--surface-2); border: 1px dashed var(--amber); font-weight: 700; }
+  .words { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .words button.item {
+    width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left;
+    min-height: 52px; padding: 8px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+  }
+  .item .w { font-weight: 700; overflow-wrap: anywhere; min-width: 0; }
+  .item .m { flex: none; font-weight: 800; font-size: 0.85rem; padding: 4px 10px; border-radius: 999px; }
+  .item.ok .m { background: var(--ok); color: var(--ok-ink); }
+  .item.skip .m { background: var(--surface-2); color: var(--hot); border: 1px solid var(--hot); }
+  .item.none .m { background: transparent; color: var(--amber); border: 1px dashed var(--amber); }
+  .item.skip .w { color: var(--muted); }
+
+  /* end */
+  .winner { text-align: center; padding: 28px 18px; background: var(--surface); border: 1px solid var(--amber); border-radius: 26px; display: flex; flex-direction: column; gap: 8px; }
+  .winner .kicker { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--amber); }
+  .winner h2 { font-family: var(--display); font-weight: 800; font-size: clamp(1.8rem, 9vw, 2.6rem); line-height: 1.1; overflow-wrap: anywhere; text-wrap: balance; }
+  .foot { color: var(--muted); font-size: 0.8rem; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card.pop #word { animation: none; }
+    .tbar i, .board .bar i, .switch .sw, .switch .sw::after { transition: none; }
+  }
+</style>
+
+</head>
+<body>
+<main class="wrap" lang="ru">
+
+  <!-- Настройки -->
+  <section id="s-setup">
+    <div class="brand">
+      <h1>Alias</h1><span class="stamp">18+</span>
+    </div>
+    <p class="lead">Объясняй слово, не называя однокоренных. Команда угадывает. Таймер идёт, телефон передаётся по кругу.</p>
+
+    <div class="group">
+      <div class="row">
+        <h2>Команды</h2>
+        <div class="stepper" role="group" aria-label="Количество команд">
+          <button type="button" id="n-minus" aria-label="Меньше команд">−</button>
+          <output id="n-val" aria-live="polite">2</output>
+          <button type="button" id="n-plus" aria-label="Больше команд">+</button>
+        </div>
+      </div>
+      <div id="names" class="group"></div>
+    </div>
+
+    <div class="group" role="radiogroup" aria-labelledby="l-time">
+      <h2 id="l-time">Секунд на ход</h2>
+      <div class="seg" id="seg-time"></div>
+    </div>
+
+    <div class="group" role="radiogroup" aria-labelledby="l-target">
+      <h2 id="l-target">Играем до очков</h2>
+      <div class="seg" id="seg-target"></div>
+    </div>
+
+    <div class="group">
+      <h2>Темы</h2>
+      <div class="chips" id="cats"></div>
+      <p class="warn" id="cat-warn" hidden>Выберите хотя бы одну тему.</p>
+    </div>
+
+    <div class="group">
+      <label class="switch" for="opt-penalty">
+        <span class="txt"><b>Штраф за пропуск</b><small>Каждый пропуск отнимает одно очко</small></span>
+        <input type="checkbox" id="opt-penalty"><span class="sw" aria-hidden="true"></span>
+      </label>
+      <label class="switch" for="opt-sips">
+        <span class="txt"><b>Правило глотков</b><small>После хода: раздать глотки или выпить штрафной</small></span>
+        <input type="checkbox" id="opt-sips"><span class="sw" aria-hidden="true"></span>
+      </label>
+    </div>
+
+    <button type="button" class="btn wide" id="start">Начать игру</button>
+    <p class="foot">Глотки можно заменить чем угодно, хоть водой. Пейте в меру, домой добирайтесь на такси.</p>
+  </section>
+
+  <!-- Перед ходом -->
+  <section id="s-ready" hidden>
+    <div class="turn">
+      <span class="kicker" id="r-round">Раунд 1</span>
+      <h2 id="r-team">Команда</h2>
+      <p>Один объясняет, остальные угадывают. Передайте телефон объясняющему и жмите кнопку.</p>
+    </div>
+    <ul class="board" id="r-board"></ul>
+    <button type="button" class="btn wide" id="go">Поехали</button>
+    <button type="button" class="link" id="quit-ready">Закончить игру</button>
+  </section>
+
+  <!-- Ход -->
+  <section id="s-play" hidden>
+    <div class="timer">
+      <div class="timer-top">
+        <div id="time" aria-live="off">60</div>
+        <div class="rs"><small id="p-team">Команда</small><b id="p-score">0</b></div>
+      </div>
+      <div class="tbar" id="tbar" aria-hidden="true"><i></i></div>
+    </div>
+    <div class="card" id="card">
+      <span class="cat" id="w-cat"></span>
+      <div id="word">…</div>
+      <div class="paused-cover" id="cover" hidden>Пауза<small>Слово спрятано</small></div>
+    </div>
+    <div class="actions">
+      <button type="button" class="act skip" id="b-skip">Пропуск<small id="b-skip-sub">−1 очко</small></button>
+      <button type="button" class="act good" id="b-ok">Угадали<small>+1 очко</small></button>
+    </div>
+    <div class="play-foot">
+      <button type="button" class="btn ghost" id="b-pause">Пауза</button>
+      <button type="button" class="link" id="b-end">Завершить ход</button>
+    </div>
+  </section>
+
+  <!-- Итоги хода -->
+  <section id="s-review" hidden>
+    <div class="turn">
+      <span class="kicker">Ход закончен</span>
+      <h2 id="v-team">Команда</h2>
+      <p>Спорное слово можно перевернуть нажатием: засчитать или нет.</p>
+    </div>
+    <div class="total"><span>Очков за ход</span><b id="v-total">0</b></div>
+    <p class="sips" id="v-sips" hidden></p>
+    <ul class="words" id="v-words"></ul>
+    <button type="button" class="btn wide" id="v-next">Записать и дальше</button>
+  </section>
+
+  <!-- Конец -->
+  <section id="s-end" hidden>
+    <div class="winner">
+      <span class="kicker" id="e-kicker">Победитель</span>
+      <h2 id="e-team">Команда</h2>
+      <p class="hint" id="e-sub"></p>
+    </div>
+    <ul class="board" id="e-board"></ul>
+    <button type="button" class="btn wide" id="rematch">Реванш</button>
+    <button type="button" class="btn ghost wide" id="newgame">Новые настройки</button>
+  </section>
+
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var CATS = [
+    { id: "bar", name: "Бухло и тусовка", words: [
+      "Текила", "Похмелье", "Шот", "Закуска", "Тамада", "Караоке", "Брудершафт", "Пивной живот", "Самогон", "Штопор",
+      "Абсент", "Мартини", "Чекушка", "Собутыльник", "Белая горячка", "Огуречный рассол", "Запой", "Трезвый водитель",
+      "Бармен", "Барная стойка", "Сухой закон", "Виски с колой", "Бирпонг", "Тост", "Чокнуться", "Градус", "Афтепати",
+      "Танец на столе", "Бутылочка", "Правда или действие", "Диджей", "Фейсконтроль", "Рюмочная", "Глинтвейн",
+      "Шампанское", "Ром", "Водка", "Пьяный в стельку", "Заплетающийся язык", "Очередь в туалет", "Шашлыки", "Корпоратив",
+      "Новогодняя ночь", "Мальчишник", "Девичник", "Пробка от шампанского", "Лимон к текиле", "Стрип-покер", "Кальян",
+      "Последняя рюмка", "Догнаться", "Пивной бокал"
+    ] },
+    { id: "love", name: "Любовь и постель", words: [
+      "Поцелуй", "Засос", "Свидание вслепую", "Тиндер", "Бывшая", "Любовник", "Любовница", "Измена", "Ревность",
+      "Секс по телефону", "Ролевая игра", "Наручники", "Шёлковое бельё", "Стринги", "Стриптиз", "Стриптизёрша",
+      "Приватный танец", "Эротический массаж", "Секс-шоп", "Презерватив", "Виагра", "Медовый месяц", "Брачная ночь",
+      "Утро после", "Секс на одну ночь", "Френдзона", "Подкат", "Флирт", "Лифчик", "Нудистский пляж", "Секс в машине",
+      "Совместный душ", "Шёпот на ухо", "Любовный треугольник", "Сердцеед", "Развод", "Алименты", "Помада на воротнике",
+      "Костюм медсестры", "Кружевные трусики", "Интимное фото", "Секстинг", "Фетиш", "Камасутра", "Соблазнение",
+      "Страстный танец", "Постельная сцена", "Эротическое кино", "Подвязки", "Свингеры", "Прелюдия", "Эрогенная зона"
+    ] },
+    { id: "shame", name: "Стыд и позор", words: [
+      "Пьяное сообщение бывшей", "Уснул в туалете", "Потерял телефон", "Проснулся в чужой кровати", "Пьяный звонок маме",
+      "Стошнило в такси", "Не помню вчерашнего", "Выгнали из клуба", "Икота", "Перегар", "Синяк неизвестного происхождения",
+      "Татуировка по пьяни", "Неловкая тишина", "Перепутал чат", "Скриншот переписки", "Лайк на старое фото", "Сталкинг",
+      "Родители пришли раньше", "Пукнул в лифте", "Расстёгнутая ширинка", "Порванные штаны", "Забыл имя", "Голый в окне",
+      "Позор на всю компанию", "Пьяные танцы", "Караоке-провал", "Отключился на диване", "Стыдное фото",
+      "Чужая зубная щётка", "Ночной дожор", "Шаурма в три ночи", "Дозвон в три ночи", "Разбитая рюмка", "Потерял ключи",
+      "Спал в подъезде", "Мокрая футболка", "Разлил на хозяйку", "Тайный поклонник", "Сообщение не тому"
+    ] },
+    { id: "life", name: "Жизнь и жесть", words: [
+      "Тёща", "Начальник", "Зарплата", "Понедельник", "Дедлайн", "Налоги", "Пробки", "Курьер", "Доставка пиццы", "Стендап",
+      "Мем", "Блогер", "Инфоцыган", "Нейросеть", "Криптовалюта", "Сосед за стеной", "Соседская дрель", "Сантехник",
+      "Абонемент в зал", "Диета с понедельника", "Ипотека", "Кредит", "Гороскоп", "Йога", "Шаурма", "Дошик", "Электричка",
+      "Маршрутка", "Дача", "Рыбалка", "Баня", "Банный веник", "Таксист", "Полицейский", "Гаишник", "Бабка у подъезда",
+      "Лифт", "Отпуск", "Тимбилдинг", "Коллектор", "Налоговая", "Дальнобойщик", "Будильник"
+    ] }
+  ];
+  var TIMES = [30, 60, 90];
+  var TARGETS = [20, 30, 50];
+  var KEY = "alias18-cfg";
+  var DEF = { n: 2, names: ["Текила", "Похмелье", "Брудершафт", "Шот"], time: 60, target: 30,
+              cats: ["bar", "love", "shame", "life"], penalty: true, sips: true };
+
+  var cfg = JSON.parse(JSON.stringify(DEF));
+  try {
+    var raw = localStorage.getItem(KEY);
+    if (raw) {
+      var p = JSON.parse(raw);
+      cfg = Object.assign(cfg, p);
+      if (!Array.isArray(cfg.names) || cfg.names.length < 4) cfg.names = DEF.names.slice();
+      if (!Array.isArray(cfg.cats)) cfg.cats = DEF.cats.slice();
+      if (TIMES.indexOf(cfg.time) < 0) cfg.time = DEF.time;
+      if (TARGETS.indexOf(cfg.target) < 0) cfg.target = DEF.target;
+      if (!(cfg.n >= 2 && cfg.n <= 4)) cfg.n = 2;
+    }
+  } catch (e) {}
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} }
+
+  var S = { teams: [], turn: 0, round: 1, deck: [], di: 0, log: [], cur: null, endAt: 0, leftMs: 0,
+            paused: false, phase: "setup", timer: null, lastShown: -1, wl: null };
+
+  function $(s) { return document.querySelector(s); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function plural(n, a, b, c) {
+    var m = Math.abs(n) % 100, d = m % 10;
+    if (m > 10 && m < 20) return c;
+    if (d > 1 && d < 5) return b;
+    if (d === 1) return a;
+    return c;
+  }
+  function shuffle(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+
+  var SCREENS = ["setup", "ready", "play", "review", "end"];
+  function show(id) {
+    SCREENS.forEach(function (s) { $("#s-" + s).hidden = (s !== id); });
+    S.phase = id;
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- sound / vibration / wake lock ---------- */
+  var ac = null;
+  function unlockAudio() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); } catch (e) {} }
+  function beep(freq, dur) {
+    try {
+      if (!ac) return;
+      var o = ac.createOscillator(), g = ac.createGain();
+      o.type = "square"; o.frequency.value = freq; g.gain.value = 0.05;
+      o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + dur);
+    } catch (e) {}
+  }
+  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+  function lock() {
+    try { if (navigator.wakeLock) navigator.wakeLock.request("screen").then(function (w) { S.wl = w; }, function () {}); } catch (e) {}
+  }
+  function unlock() { try { if (S.wl) { S.wl.release(); S.wl = null; } } catch (e) {} }
+
+  /* ---------- setup ---------- */
+  function buildStatic() {
+    $("#seg-time").innerHTML = TIMES.map(function (t) {
+      return '<label><input type="radio" name="time" value="' + t + '"><span>' + t + '</span></label>';
+    }).join("");
+    $("#seg-target").innerHTML = TARGETS.map(function (t) {
+      return '<label><input type="radio" name="target" value="' + t + '"><span>' + t + '</span></label>';
+    }).join("");
+    $("#cats").innerHTML = CATS.map(function (c) {
+      return '<label><input type="checkbox" name="cat" value="' + c.id + '"><span>' + esc(c.name) +
+             ' <small>' + c.words.length + '</small></span></label>';
+    }).join("");
+  }
+  function renderSetup() {
+    $("#n-val").textContent = cfg.n;
+    $("#n-minus").disabled = cfg.n <= 2;
+    $("#n-plus").disabled = cfg.n >= 4;
+    var box = $("#names");
+    box.innerHTML = "";
+    for (var i = 0; i < cfg.n; i++) {
+      var row = document.createElement("div");
+      row.className = "name-row";
+      row.innerHTML = '<span class="dot d' + i + '"></span><label class="sr" for="team-' + i + '">Название команды ' + (i + 1) +
+        '</label><input id="team-' + i + '" maxlength="20" autocomplete="off" value="' + esc(cfg.names[i]) + '">';
+      box.appendChild(row);
+    }
+    document.querySelectorAll("input[name=time]").forEach(function (r) { r.checked = (+r.value === cfg.time); });
+    document.querySelectorAll("input[name=target]").forEach(function (r) { r.checked = (+r.value === cfg.target); });
+    document.querySelectorAll("input[name=cat]").forEach(function (r) { r.checked = cfg.cats.indexOf(r.value) >= 0; });
+    $("#opt-penalty").checked = cfg.penalty;
+    $("#opt-sips").checked = cfg.sips;
+    updateStart();
+  }
+  function updateStart() {
+    var ok = cfg.cats.length > 0;
+    $("#start").disabled = !ok;
+    $("#cat-warn").hidden = ok;
+  }
+
+  $("#n-minus").addEventListener("click", function () { if (cfg.n > 2) { cfg.n--; renderSetup(); } });
+  $("#n-plus").addEventListener("click", function () { if (cfg.n < 4) { cfg.n++; renderSetup(); } });
+  $("#s-setup").addEventListener("input", function (e) {
+    var t = e.target;
+    if (t.id && t.id.indexOf("team-") === 0) cfg.names[+t.id.slice(5)] = t.value;
+  });
+  $("#s-setup").addEventListener("change", function (e) {
+    var t = e.target;
+    if (t.name === "time") cfg.time = +t.value;
+    else if (t.name === "target") cfg.target = +t.value;
+    else if (t.name === "cat") {
+      var set = cfg.cats.filter(function (x) { return x !== t.value; });
+      if (t.checked) set.push(t.value);
+      cfg.cats = set;
+      updateStart();
+    } else if (t.id === "opt-penalty") cfg.penalty = t.checked;
+    else if (t.id === "opt-sips") cfg.sips = t.checked;
+  });
+
+  /* ---------- game flow ---------- */
+  function buildDeck() {
+    var all = [];
+    CATS.forEach(function (c) {
+      if (cfg.cats.indexOf(c.id) >= 0) c.words.forEach(function (w) { all.push({ w: w, c: c.name }); });
+    });
+    S.deck = shuffle(all);
+    S.di = 0;
+  }
+  function newGame() {
+    unlockAudio();
+    S.teams = [];
+    for (var i = 0; i < cfg.n; i++) {
+      var nm = (cfg.names[i] || "").trim() || DEF.names[i];
+      cfg.names[i] = nm;
+      S.teams.push({ name: nm, score: 0 });
+    }
+    save();
+    buildDeck();
+    S.turn = 0; S.round = 1;
+    showReady();
+  }
+
+  function board(el, hl) {
+    el.innerHTML = S.teams.map(function (t, i) {
+      var pct = Math.max(0, Math.min(100, t.score / cfg.target * 100));
+      return '<li class="' + (i === hl ? "cur" : "") + '"><span class="dot d' + i + '"></span><span class="tn">' + esc(t.name) +
+        '</span><b>' + t.score + '</b><span class="bar"><i style="width:' + pct + '%;background:var(--t' + i + ')"></i></span></li>';
+    }).join("");
+  }
+
+  function showReady() {
+    $("#r-round").textContent = "Раунд " + S.round + " · до " + cfg.target + " очков";
+    $("#r-team").textContent = S.teams[S.turn].name;
+    board($("#r-board"), S.turn);
+    show("ready");
+  }
+
+  function roundScore() {
+    var ok = 0, skip = 0;
+    S.log.forEach(function (e) { if (e.s === "ok") ok++; else if (e.s === "skip") skip++; });
+    return ok - (cfg.penalty ? skip : 0);
+  }
+
+  function nextWord() {
+    if (S.di >= S.deck.length) { S.deck = shuffle(S.deck); S.di = 0; }
+    S.cur = S.deck[S.di++];
+    $("#word").textContent = S.cur.w;
+    $("#w-cat").textContent = S.cur.c;
+    var card = $("#card");
+    card.classList.remove("pop");
+    void card.offsetWidth;
+    card.classList.add("pop");
+  }
+
+  function startTurn() {
+    unlockAudio();
+    S.log = [];
+    S.paused = false;
+    S.lastShown = -1;
+    S.endAt = Date.now() + cfg.time * 1000;
+    $("#p-team").textContent = S.teams[S.turn].name;
+    $("#p-score").textContent = "0";
+    $("#cover").hidden = true;
+    $("#b-pause").textContent = "Пауза";
+    $("#b-skip-sub").textContent = cfg.penalty ? "−1 очко" : "без штрафа";
+    nextWord();
+    show("play");
+    lock();
+    tick();
+    S.timer = setInterval(tick, 200);
+  }
+
+  function tick() {
+    var ms = S.endAt - Date.now();
+    var left = Math.max(0, Math.ceil(ms / 1000));
+    if (left !== S.lastShown) {
+      S.lastShown = left;
+      $("#time").textContent = left;
+      var low = left <= 10;
+      $("#time").classList.toggle("low", low);
+      $("#tbar").classList.toggle("low", low);
+      if (left > 0 && left <= 5) { beep(880, 0.08); buzz(30); }
+    }
+    $("#tbar").firstElementChild.style.transform = "scaleX(" + Math.max(0, Math.min(1, ms / (cfg.time * 1000))) + ")";
+    if (ms <= 0) endTurn();
+  }
+
+  function answer(ok) {
+    if (S.phase !== "play" || S.paused) return;
+    S.log.push({ w: S.cur.w, s: ok ? "ok" : "skip" });
+    $("#p-score").textContent = roundScore();
+    buzz(ok ? 15 : 8);
+    nextWord();
+  }
+
+  function pause() {
+    if (S.phase !== "play") return;
+    if (!S.paused) {
+      S.paused = true;
+      S.leftMs = Math.max(0, S.endAt - Date.now());
+      clearInterval(S.timer);
+      $("#cover").hidden = false;
+      $("#b-pause").textContent = "Продолжить";
+    } else {
+      S.paused = false;
+      S.endAt = Date.now() + S.leftMs;
+      $("#cover").hidden = true;
+      $("#b-pause").textContent = "Пауза";
+      S.timer = setInterval(tick, 200);
+    }
+  }
+
+  function endTurn() {
+    if (S.phase !== "play") return;
+    clearInterval(S.timer);
+    unlock();
+    S.paused = false;
+    beep(300, 0.5);
+    buzz(300);
+    if (S.cur) S.log.push({ w: S.cur.w, s: "none" });
+    renderReview();
+    show("review");
+  }
+
+  function sipsText(sc) {
+    if (!cfg.sips) return "";
+    if (sc >= 5) return "Сильный ход. Раздай " + sc + " " + plural(sc, "глоток", "глотка", "глотков") + " тем, кто только слушал.";
+    if (sc <= 0) return "Пустой ход. Штрафной тебе, остальные смотрят.";
+    return "Нормально. Глотки не положены.";
+  }
+
+  function renderReview() {
+    $("#v-team").textContent = S.teams[S.turn].name;
+    $("#v-words").innerHTML = S.log.map(function (e, i) {
+      var mark = e.s === "ok" ? "Засчитано" : e.s === "skip" ? (cfg.penalty ? "Пропуск −1" : "Пропуск") : "Не отмечено";
+      return '<li><button type="button" class="item ' + e.s + '" data-i="' + i + '"><span class="w">' + esc(e.w) +
+             '</span><span class="m">' + mark + '</span></button></li>';
+    }).join("");
+    var sc = roundScore();
+    $("#v-total").textContent = (sc > 0 ? "+" : "") + sc;
+    var tx = sipsText(sc);
+    $("#v-sips").hidden = !tx;
+    $("#v-sips").textContent = tx;
+  }
+
+  $("#v-words").addEventListener("click", function (e) {
+    var b = e.target.closest("button.item");
+    if (!b) return;
+    var it = S.log[+b.getAttribute("data-i")];
+    it.s = it.s === "ok" ? "skip" : "ok";
+    renderReview();
+  });
+
+  function applyTurn() {
+    var t = S.teams[S.turn];
+    t.score = Math.max(0, t.score + roundScore());
+    S.turn++;
+    var roundDone = S.turn >= S.teams.length;
+    if (roundDone) { S.turn = 0; S.round++; }
+    if (roundDone) {
+      var top = Math.max.apply(null, S.teams.map(function (x) { return x.score; }));
+      var leaders = S.teams.filter(function (x) { return x.score === top; });
+      if (top >= cfg.target && leaders.length === 1) { showEnd(false); return; }
+    }
+    showReady();
+  }
+
+  function showEnd(early) {
+    var sorted = S.teams.slice().sort(function (a, b) { return b.score - a.score; });
+    var top = sorted[0].score;
+    var leaders = sorted.filter(function (x) { return x.score === top; });
+    $("#e-kicker").textContent = leaders.length > 1 ? "Ничья" : "Победитель";
+    $("#e-team").textContent = leaders.map(function (x) { return x.name; }).join(" и ");
+    $("#e-sub").textContent = early ? "Игра закончена досрочно" : "Набрано " + top + " " + plural(top, "очко", "очка", "очков");
+    $("#e-board").innerHTML = sorted.map(function (t) {
+      var i = S.teams.indexOf(t);
+      var pct = Math.max(0, Math.min(100, t.score / Math.max(cfg.target, top) * 100));
+      return '<li><span class="dot d' + i + '"></span><span class="tn">' + esc(t.name) + '</span><b>' + t.score +
+             '</b><span class="bar"><i style="width:' + pct + '%;background:var(--t' + i + ')"></i></span></li>';
+    }).join("");
+    show("end");
+  }
+
+  /* ---------- wiring ---------- */
+  $("#start").addEventListener("click", newGame);
+  $("#go").addEventListener("click", startTurn);
+  $("#quit-ready").addEventListener("click", function () { showEnd(true); });
+  $("#b-ok").addEventListener("click", function () { answer(true); });
+  $("#b-skip").addEventListener("click", function () { answer(false); });
+  $("#b-pause").addEventListener("click", pause);
+  $("#b-end").addEventListener("click", endTurn);
+  $("#v-next").addEventListener("click", applyTurn);
+  $("#rematch").addEventListener("click", newGame);
+  $("#newgame").addEventListener("click", function () { renderSetup(); show("setup"); });
+
+  document.addEventListener("keydown", function (e) {
+    if (S.phase !== "play") return;
+    if (e.key === "ArrowRight") { e.preventDefault(); answer(true); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); answer(false); }
+    else if (e.key === "p" || e.key === "з") { pause(); }
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden && S.phase === "play" && !S.paused) pause();
+  });
+
+  buildStatic();
+  renderSetup();
+  show("setup");
+})();
+</script>
+</body>
+</html>
