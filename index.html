@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Alias 18+</title>
-<meta name="description" content="Игра Alias для взрослой вечеринки на русском языке. Делите людей на команды, объясняйте слово за словом на время, а команда угадывает; есть таймер, счёт, штрафы за пропуск и правило глотков. Тёмный экран для телефона, слова про выпивку, свидания, стыдные истории и жизнь.">
+<meta name="description" content="Игра Alias для взрослой вечеринки на русском языке. Выберите команды и время хода, объясняйте слово за словом, а команда угадывает; игру можно продолжить после перезагрузки. Тёмный экран для телефона, слова про напитки, интим, клубы, дом, еду, места, людей и технику.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
@@ -205,6 +205,17 @@
   .winner h2 { font-family: var(--display); font-weight: 800; font-size: clamp(1.8rem, 9vw, 2.6rem); line-height: 1.1; overflow-wrap: anywhere; text-wrap: balance; }
   .foot { color: var(--muted); font-size: 0.8rem; }
 
+  /* menu */
+  .stack { display: flex; flex-direction: column; gap: 12px; }
+  .saved { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; background: var(--surface); border: 1px solid var(--amber); border-radius: 18px; }
+  .saved .kicker { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--amber); }
+  .saved b { font-family: var(--display); font-size: 1.1rem; line-height: 1.25; overflow-wrap: anywhere; }
+  .saved span:last-child { color: var(--muted); font-weight: 700; overflow-wrap: anywhere; }
+  .confirm { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; background: var(--surface-2); border: 1px dashed var(--hot); border-radius: 18px; font-weight: 700; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .back { align-self: flex-start; padding: 0; }
+  .brand h1 { overflow-wrap: anywhere; }
+
   @media (prefers-reduced-motion: reduce) {
     .card.pop #word { animation: none; }
     .tbar i, .board .bar i, .switch .sw, .switch .sw::after { transition: none; }
@@ -215,12 +226,41 @@
 <body>
 <main class="wrap" lang="ru">
 
-  <!-- Настройки -->
-  <section id="s-setup">
+  <!-- Главное меню -->
+  <section id="s-menu">
     <div class="brand">
       <h1>Alias</h1><span class="stamp">18+</span>
     </div>
     <p class="lead">Объясняй слово, не называя однокоренных. Команда угадывает. Таймер идёт, телефон передаётся по кругу.</p>
+
+    <div class="saved" id="m-saved" hidden>
+      <span class="kicker">Сохранённая игра</span>
+      <b id="m-saved-title"></b>
+      <span id="m-saved-sub"></span>
+    </div>
+
+    <div class="stack">
+      <button type="button" class="btn wide" id="m-continue" hidden>Продолжить</button>
+      <button type="button" class="btn wide" id="m-new">Новая игра</button>
+    </div>
+
+    <div class="confirm" id="m-confirm" hidden>
+      <p>Сохранённая игра заменится, как только вы начнёте новую. Продолжить?</p>
+      <div class="two">
+        <button type="button" class="btn ghost" id="m-yes">Да, новая игра</button>
+        <button type="button" class="btn ghost" id="m-no">Отмена</button>
+      </div>
+    </div>
+
+    <p class="foot">Игра сохраняется на этом устройстве, после перезагрузки страницы её можно продолжить.</p>
+  </section>
+
+  <!-- Настройки -->
+  <section id="s-setup" hidden>
+    <button type="button" class="link back" id="s-back">← В меню</button>
+    <div class="brand">
+      <h1>Новая игра</h1>
+    </div>
 
     <div class="group">
       <div class="row">
@@ -274,7 +314,10 @@
     </div>
     <ul class="board" id="r-board"></ul>
     <button type="button" class="btn wide" id="go">Поехали</button>
-    <button type="button" class="link" id="quit-ready">Закончить игру</button>
+    <div class="play-foot">
+      <button type="button" class="link" id="ready-menu">В меню</button>
+      <button type="button" class="link" id="quit-ready">Закончить игру</button>
+    </div>
   </section>
 
   <!-- Ход -->
@@ -324,6 +367,7 @@
     <ul class="board" id="e-board"></ul>
     <button type="button" class="btn wide" id="rematch">Реванш</button>
     <button type="button" class="btn ghost wide" id="newgame">Новые настройки</button>
+    <button type="button" class="link" id="end-menu">В меню</button>
   </section>
 
 </main>
@@ -333,64 +377,44 @@
   "use strict";
 
   var CATS = [
-    { id: "bar", name: "Бухло и тусовка", words: [
-      "Текила", "Похмелье", "Шот", "Закуска", "Тамада", "Караоке", "Брудершафт", "Пивной живот", "Самогон", "Штопор",
-      "Абсент", "Мартини", "Чекушка", "Собутыльник", "Белая горячка", "Огуречный рассол", "Запой", "Трезвый водитель",
-      "Бармен", "Барная стойка", "Сухой закон", "Виски с колой", "Бирпонг", "Тост", "Чокнуться", "Градус", "Афтепати",
-      "Танец на столе", "Бутылочка", "Правда или действие", "Диджей", "Фейсконтроль", "Рюмочная", "Глинтвейн",
-      "Шампанское", "Ром", "Водка", "Пьяный в стельку", "Заплетающийся язык", "Очередь в туалет", "Шашлыки", "Корпоратив",
-      "Новогодняя ночь", "Мальчишник", "Девичник", "Пробка от шампанского", "Лимон к текиле", "Стрип-покер", "Кальян",
-      "Последняя рюмка", "Догнаться", "Пивной бокал"
-    ] },
-    { id: "love", name: "Любовь и постель", words: [
-      "Поцелуй", "Засос", "Свидание вслепую", "Тиндер", "Бывшая", "Любовник", "Любовница", "Измена", "Ревность",
-      "Секс по телефону", "Ролевая игра", "Наручники", "Шёлковое бельё", "Стринги", "Стриптиз", "Стриптизёрша",
-      "Приватный танец", "Эротический массаж", "Секс-шоп", "Презерватив", "Виагра", "Медовый месяц", "Брачная ночь",
-      "Утро после", "Секс на одну ночь", "Френдзона", "Подкат", "Флирт", "Лифчик", "Нудистский пляж", "Секс в машине",
-      "Совместный душ", "Шёпот на ухо", "Любовный треугольник", "Сердцеед", "Развод", "Алименты", "Помада на воротнике",
-      "Костюм медсестры", "Кружевные трусики", "Интимное фото", "Секстинг", "Фетиш", "Камасутра", "Соблазнение",
-      "Страстный танец", "Постельная сцена", "Эротическое кино", "Подвязки", "Свингеры", "Прелюдия", "Эрогенная зона"
-    ] },
-    { id: "shame", name: "Стыд и позор", words: [
-      "Пьяное сообщение бывшей", "Уснул в туалете", "Потерял телефон", "Проснулся в чужой кровати", "Пьяный звонок маме",
-      "Стошнило в такси", "Не помню вчерашнего", "Выгнали из клуба", "Икота", "Перегар", "Синяк неизвестного происхождения",
-      "Татуировка по пьяни", "Неловкая тишина", "Перепутал чат", "Скриншот переписки", "Лайк на старое фото", "Сталкинг",
-      "Родители пришли раньше", "Пукнул в лифте", "Расстёгнутая ширинка", "Порванные штаны", "Забыл имя", "Голый в окне",
-      "Позор на всю компанию", "Пьяные танцы", "Караоке-провал", "Отключился на диване", "Стыдное фото",
-      "Чужая зубная щётка", "Ночной дожор", "Шаурма в три ночи", "Дозвон в три ночи", "Разбитая рюмка", "Потерял ключи",
-      "Спал в подъезде", "Мокрая футболка", "Разлил на хозяйку", "Тайный поклонник", "Сообщение не тому"
-    ] },
-    { id: "life", name: "Жизнь и жесть", words: [
-      "Тёща", "Начальник", "Зарплата", "Понедельник", "Дедлайн", "Налоги", "Пробки", "Курьер", "Доставка пиццы", "Стендап",
-      "Мем", "Блогер", "Инфоцыган", "Нейросеть", "Криптовалюта", "Сосед за стеной", "Соседская дрель", "Сантехник",
-      "Абонемент в зал", "Диета с понедельника", "Ипотека", "Кредит", "Гороскоп", "Йога", "Шаурма", "Дошик", "Электричка",
-      "Маршрутка", "Дача", "Рыбалка", "Баня", "Банный веник", "Таксист", "Полицейский", "Гаишник", "Бабка у подъезда",
-      "Лифт", "Отпуск", "Тимбилдинг", "Коллектор", "Налоговая", "Дальнобойщик", "Будильник"
-    ] }
+    { id: "bar", name: "Бар и алкоголь", words: ["Текила", "Виски", "Коньяк", "Водка", "Ром", "Джин", "Абсент", "Самогон", "Шампанское", "Игристое", "Красное вино", "Белое вино", "Пиво", "Крафтовое пиво", "Тёмное пиво", "Сидр", "Глинтвейн", "Мартини", "Мохито", "Маргарита", "Пина колада", "Лонг-айленд", "Кровавая Мэри", "Апероль", "Егермейстер", "Ликёр", "Настойка", "Бальзам", "Чача", "Саке", "Бурбон", "Шот", "Стопка", "Рюмка", "Бокал для вина", "Пивная кружка", "Стакан", "Бутылка", "Чекушка", "Фляжка", "Штопор", "Открывашка", "Пробка", "Лёд", "Лимон к текиле", "Оливка в мартини", "Соломинка", "Шейкер", "Барная стойка", "Барный стул", "Бармен", "Барная карта", "Паб", "Рюмочная", "Пивнушка", "Винный погреб", "Кега", "Бочка", "Пивной кран", "Пивной живот", "Огуречный рассол", "Алкотестер", "Вытрезвитель", "Сухой закон", "Алкоголик", "Собутыльник", "Тамада", "Тост", "Сомелье", "Ведёрко со льдом", "Пробка от шампанского", "Мини-бар", "Дьюти-фри", "Самогонный аппарат", "Винодельня", "Виноградник", "Пивоварня", "Хмель", "Ночной ларёк", "Пивной ларёк", "Пластиковый стаканчик", "Коктейльный зонтик", "Коктейльная вишня", "Барная ложка", "Бочонок", "Пивной бокал", "Рог для вина", "Кубок", "Графин", "Декантер", "Стеклотара", "Пустая бутылка", "Акцизная марка", "Портвейн", "Херес", "Кагор", "Вермут", "Просекко", "Грог", "Пунш", "Сангрия", "Медовуха", "Квас", "Брага", "Бейлис", "Самбука", "Перцовка", "Калиновка", "Рыбка к пиву", "Вобла", "Пивные сухарики", "Пьяница", "Завсегдатай", "Белый ром", "Тёмный ром", "Чёрный русский", "Белый русский"] },
+    { id: "love", name: "Любовь и интим", words: ["Наручники", "Плётка", "Кляп", "Повязка на глаза", "Свечи", "Лепестки роз", "Шёлковые простыни", "Кружевное бельё", "Стринги", "Лифчик", "Корсет", "Чулки", "Подвязки", "Пояс для чулок", "Каблуки", "Ботфорты", "Латексный костюм", "Кожаный костюм", "Костюм медсестры", "Костюм горничной", "Презерватив", "Смазка", "Вибратор", "Секс-игрушка", "Секс-шоп", "Виагра", "Тест на беременность", "Противозачаточные", "Двуспальная кровать", "Водяной матрас", "Круглая кровать", "Зеркало на потолке", "Шест для танцев", "Стрип-клуб", "Приватная кабинка", "Массажный стол", "Массажное масло", "Джакузи", "Сауна", "Номер на час", "Мотель", "Номер для молодожёнов", "Заднее сиденье", "Последний ряд в кино", "Нудистский пляж", "Нудист", "Свингер", "Любовник", "Любовница", "Сердцеед", "Ловелас", "Дон Жуан", "Альфонс", "Сутенёр", "Куртизанка", "Эскортница", "Стриптизёрша", "Стриптизёр", "Мачо", "Красотка", "Роковая женщина", "Бывший", "Бывшая", "Жених", "Невеста", "Фата", "Обручальное кольцо", "Свадебное платье", "Букет", "Розы", "Валентинка", "Любовная записка", "Помада", "Засос", "Эрогенная зона", "Камасутра", "Эротический журнал", "Порнозвезда", "Эротическое кино", "Тиндер", "Брачное агентство", "Френдзона", "Любовный треугольник", "Брачный контракт", "Алименты", "Ключ от квартиры", "Зубная щётка в ванной", "Духи", "Феромоны", "Афродизиак", "Устрицы", "Шоколадные конфеты", "Клубника со сливками", "Ангел-хранитель", "Пеньюар", "Халат на голое тело", "Трусики", "Боксёры", "Плавки", "Бикини", "Монокини", "Прозрачная ночнушка", "Маска для сна", "Перья", "Пуховка", "Лубрикант", "Ванна с пеной", "Свечи в ванной", "Откровенное фото", "Открытка с сердцем", "Ночной клуб для взрослых", "Секс-кукла", "Любовное гнёздышко", "Тайная квартира"] },
+    { id: "club", name: "Клуб и вечеринка", words: ["Диджей", "Диджейский пульт", "Танцпол", "Фейсконтроль", "Вип-зона", "Гардероб", "Колонки", "Сабвуфер", "Дискотека", "Дискошар", "Лазерное шоу", "Дымовая машина", "Конфетти", "Хлопушка", "Неоновая вывеска", "Стробоскоп", "Караоке", "Микрофон", "Сцена", "Рейв", "Клубный туалет", "Очередь у входа", "Охранник на входе", "Браслет на вход", "Печать на руке", "Список гостей", "Пригласительный", "Бутылка с фейерверком", "Бенгальский огонь", "Кальян", "Кальянная", "Диванчик", "Крыша", "Дача", "Шарики", "Гирлянда", "Праздничный колпак", "Дудка", "Серпантин", "Торт со свечами", "Пиньята", "Фотобудка", "Парик", "Маска", "Карнавальный костюм", "Маскарад", "Хэллоуин", "Новогодняя ёлка", "Мишура", "Салют", "Петарда", "Конкурс", "Мафия", "Твистер", "Бирпонг", "Настольная игра", "Карты", "Покер", "Рулетка", "Фишки", "Бутылочка", "Фанты", "Шот-рулетка", "Музыкальный автомат", "Bluetooth-колонка", "Плейлист", "Виниловая пластинка", "Проигрыватель", "Гитара", "Курилка", "Вейп", "Зажигалка", "Пепельница", "Балкон", "Диван", "Подушки", "Пуфик", "Люстра", "Бассейн", "Пенная вечеринка", "Караоке-бар", "Ночной клуб", "Банкетный зал", "Шатёр", "Беседка", "Мангал", "Шампуры", "Угли", "Танцовщица", "Хит лета", "Попса", "Рэп", "Рок", "Дискотека восьмидесятых", "Хоровод", "Шапка Деда Мороза", "Ёлочные игрушки", "Бокал на вечеринке", "Скатерть", "Одноразовая посуда", "Стулья", "Раскладной стол", "Дым-машина", "Подиум", "Шест на сцене", "Диско-куртка", "Лазерная указка", "Светящиеся браслеты", "Пластиковые очки", "Блёстки", "Боди-арт", "Тату-наклейки", "Селфи-зеркало"] },
+    { id: "home", name: "Дом и быт", words: ["Холодильник", "Микроволновка", "Чайник", "Тостер", "Мультиварка", "Блендер", "Кофемашина", "Плита", "Духовка", "Вытяжка", "Раковина", "Унитаз", "Ёршик", "Ванна", "Душевая кабина", "Полотенце", "Зубная щётка", "Бритва", "Фен", "Утюг", "Гладильная доска", "Стиральная машина", "Сушилка для белья", "Пылесос", "Швабра", "Ведро", "Веник", "Совок", "Тряпка", "Губка", "Моющее средство", "Освежитель воздуха", "Туалетная бумага", "Мусорное ведро", "Мусоропровод", "Лифт", "Подъезд", "Консьерж", "Домофон", "Почтовый ящик", "Коврик у двери", "Дверной глазок", "Дверной звонок", "Лоджия", "Антресоль", "Кладовка", "Шкаф-купе", "Гардеробная", "Комод", "Тумбочка", "Кресло", "Ковёр", "Торшер", "Ночник", "Шторы", "Жалюзи", "Подоконник", "Батарея", "Кондиционер", "Вентилятор", "Обогреватель", "Розетка", "Удлинитель", "Пробки в щитке", "Электросчётчик", "Квитанция за коммуналку", "Связка ключей", "Замок", "Сейф", "Ящик с инструментами", "Дрель", "Перфоратор", "Молоток", "Отвёртка", "Гвоздь", "Шуруп", "Скотч", "Изолента", "Стремянка", "Обои", "Ламинат", "Линолеум", "Кафельная плитка", "Бойлер", "Газовая колонка", "Кровать", "Матрас", "Подушка", "Одеяло", "Пододеяльник", "Раскладушка", "Двухъярусная кровать", "Будильник", "Зеркало", "Вешалка", "Обувница", "Тапочки", "Халат", "Пижама", "Носки", "Тазик", "Коврик в ванной", "Сковородка", "Кастрюля", "Половник", "Тёрка", "Разделочная доска", "Кухонный нож", "Скалка", "Дуршлаг", "Стиральный порошок", "Мыло", "Шампунь", "Мочалка", "Ванная комната", "Прихожая", "Кухня", "Спальня", "Гостиная", "Чердак", "Подвал", "Гараж", "Домкрат"] },
+    { id: "food", name: "Еда и закуски", words: ["Шаурма", "Пицца", "Бургер", "Хот-дог", "Картошка фри", "Наггетсы", "Шашлык", "Колбаса", "Сосиски", "Сало", "Селёдка под шубой", "Оливье", "Холодец", "Пельмени", "Вареники", "Борщ", "Солянка", "Окрошка", "Блины", "Сырники", "Яичница", "Бутерброд", "Шпроты", "Солёные огурцы", "Маринованные грибы", "Квашеная капуста", "Сухарики", "Чипсы", "Орешки", "Крекеры", "Попкорн", "Сыр", "Сырная тарелка", "Колбасная нарезка", "Рыбная нарезка", "Роллы", "Суши", "Васаби", "Имбирь", "Лапша", "Дошик", "Паста", "Лазанья", "Стейк", "Рёбрышки", "Куриные крылышки", "Креветки", "Мидии", "Устрицы с лимоном", "Красная икра", "Чёрная икра", "Хачапури", "Люля-кебаб", "Чебурек", "Беляш", "Пирожок", "Самса", "Плов", "Харчо", "Хинкали", "Сметана", "Майонез", "Кетчуп", "Горчица", "Хрен", "Аджика", "Торт", "Тирамису", "Мороженое", "Шоколад", "Конфеты", "Печенье", "Жвачка", "Мармелад", "Зефир", "Пончик", "Круассан", "Кофе", "Чай", "Какао", "Энергетик", "Кола", "Минералка", "Сок", "Молоко", "Кефир", "Сосиска в тесте", "Курица гриль", "Консервы", "Тушёнка", "Килька в томате", "Паштет", "Лук", "Чеснок", "Укроп", "Помидоры", "Арбуз", "Банан", "Клубника", "Виноград", "Ананас", "Гранат", "Мандарины", "Манная каша", "Овсянка", "Гречка", "Макароны по-флотски", "Котлеты", "Жареная картошка", "Пюре", "Шницель", "Бигмак", "Шоколадка", "Сгущёнка", "Варенье", "Мёд", "Селёдка с луком", "Бутерброд с икрой"] },
+    { id: "places", name: "Места и города", words: ["Москва", "Санкт-Петербург", "Киев", "Одесса", "Львов", "Харьков", "Минск", "Сочи", "Крым", "Анапа", "Эльбрус", "Байкал", "Камчатка", "Магадан", "Воркута", "Урал", "Сибирь", "Париж", "Лондон", "Берлин", "Рим", "Венеция", "Барселона", "Амстердам", "Прага", "Вена", "Будапешт", "Стамбул", "Дубай", "Тель-Авив", "Тбилиси", "Батуми", "Ереван", "Баку", "Алматы", "Бали", "Таиланд", "Паттайя", "Пхукет", "Вьетнам", "Гоа", "Мальдивы", "Египет", "Хургада", "Шарм-эль-Шейх", "Тунис", "Мальта", "Кипр", "Греция", "Санторини", "Ибица", "Лас-Вегас", "Нью-Йорк", "Лос-Анджелес", "Голливуд", "Майами", "Мексика", "Куба", "Рио-де-Жанейро", "Амазонка", "Сахара", "Антарктида", "Северный полюс", "Африка", "Австралия", "Токио", "Пекин", "Гонконг", "Сингапур", "Сеул", "Монако", "Швейцария", "Исландия", "Лапландия", "Диснейленд", "Эйфелева башня", "Колизей", "Красная площадь", "Статуя Свободы", "Пизанская башня", "Биг-Бен", "Великая Китайская стена", "Пирамиды", "Бермудский треугольник", "Чернобыль", "Зона 51", "Аэропорт", "Вокзал", "Метро", "Автобусная остановка", "Заправка", "Трасса", "Паром", "Круизный лайнер", "Яхта", "Остров", "Пляж", "Лес", "Болото", "Тайга", "Пустыня", "Вулкан", "Водопад", "Горнолыжный курорт", "Санаторий", "Хостел", "Отель всё включено", "Палаточный лагерь", "Тюрьма", "Казино", "Музей", "Цирк", "Зоопарк", "Кладбище", "Церковь", "Мечеть", "Больница", "Роддом", "Морг", "Отделение полиции", "Суд", "Налоговая", "Паспортный стол", "Военкомат", "Школа", "Университет", "Общежитие", "Детский сад", "Торговый центр", "Рынок", "Гипермаркет", "Секонд-хенд", "Ломбард"] },
+    { id: "people", name: "Люди и профессии", words: ["Тёща", "Свекровь", "Зять", "Начальник", "Коллега", "Бухгалтер", "Программист", "Тестировщик", "Менеджер", "Директор", "Секретарша", "Охранник", "Вахтёр", "Курьер", "Таксист", "Дальнобойщик", "Водитель маршрутки", "Кондуктор", "Контролёр", "Гаишник", "Полицейский", "Участковый", "Следователь", "Судья", "Адвокат", "Нотариус", "Прокурор", "Заключённый", "Бандит", "Вор в законе", "Депутат", "Президент", "Мэр", "Налоговый инспектор", "Коллектор", "Банкир", "Бизнесмен", "Олигарх", "Блогер", "Стример", "Инфлюенсер", "Инфоцыган", "Коуч", "Астролог", "Гадалка", "Экстрасенс", "Шаман", "Священник", "Монах", "Врач", "Хирург", "Стоматолог", "Гинеколог", "Уролог", "Психолог", "Психиатр", "Медсестра", "Фельдшер", "Патологоанатом", "Аптекарь", "Учитель", "Профессор", "Студент", "Двоечник", "Отличник", "Выпускник", "Воспитательница", "Няня", "Бабушка", "Дедушка", "Тётка", "Дядя", "Сосед", "Соседка", "Бабка у подъезда", "Сантехник", "Электрик", "Слесарь", "Плотник", "Строитель", "Прораб", "Дворник", "Уборщица", "Повар", "Официант", "Бариста", "Продавец", "Кассир", "Мясник", "Пекарь", "Парикмахер", "Маникюрша", "Косметолог", "Тату-мастер", "Фотограф", "Актёр", "Певец", "Клоун", "Фокусник", "Спортсмен", "Тренер", "Футболист", "Боксёр", "Борец", "Фитнес-тренер", "Солдат", "Генерал", "Пожарный", "Космонавт", "Пилот", "Стюардесса", "Моряк", "Пират", "Рыбак", "Охотник", "Фермер", "Тракторист", "Бомж", "Нищий", "Турист", "Экскурсовод", "Иностранец", "Миллионер", "Мажор", "Хипстер", "Гопник", "Панк", "Рокер", "Ботаник", "Качок", "Блондинка", "Зануда", "Сплетница", "Болтун", "Тусовщик", "Пофигист", "Нытик", "Хвастун", "Скряга", "Жмот", "Подкаблучник", "Домохозяйка", "Пенсионер", "Мамаша с коляской"] },
+    { id: "tech", name: "Техника и интернет", words: ["Смартфон", "Айфон", "Зарядка", "Повербанк", "Наушники", "Колонка", "Ноутбук", "Компьютер", "Клавиатура", "Мышка", "Монитор", "Принтер", "Роутер", "Вайфай", "Интернет", "Сим-карта", "Телевизор", "Пульт", "Приставка", "Геймпад", "Видеоигра", "Майнкрафт", "Телеграм", "Ватсап", "Инстаграм", "Тикток", "Ютуб", "Фейсбук", "Вконтакте", "Твиттер", "Сторис", "Лайк", "Подписчик", "Комментарий", "Тролль", "Мем", "Эмодзи", "Стикер", "Голосовое сообщение", "Скриншот", "Селфи", "Селфи-палка", "Видео", "Реклама", "Спам", "Пароль", "Хакер", "Вирус", "Антивирус", "Облако", "Флешка", "Жёсткий диск", "Дискета", "Кассета", "Видеомагнитофон", "Дисковый телефон", "Кнопочный телефон", "Тетрис", "Тамагочи", "Нейросеть", "Робот", "Дрон", "Умная колонка", "Навигатор", "Видеорегистратор", "Фитнес-браслет", "Смарт-часы", "VR-очки", "3D-принтер", "Электросамокат", "Электромобиль", "Биткоин", "Криптовалюта", "Майнинг", "Банкомат", "Банковская карта", "Кредитка", "QR-код", "Штрихкод", "Маркетплейс", "Интернет-магазин", "Чат", "Групповой чат", "Зум", "Резюме", "Рабочая почта", "Блокировка экрана", "Заряд батареи", "Разбитый экран", "Чехол", "Защитное стекло", "Вебкамера", "Скам", "Фишинг", "Лента новостей", "Алгоритм", "Баг", "Обновление", "Патч", "Кэш", "Куки", "Закладка", "Вкладка", "Облачный диск", "Сервер", "Дата-центр", "Спутник", "Антенна", "Радиоприёмник", "Магнитофон", "Фотоаппарат", "Полароид", "Штатив", "Пульт от гаража", "Домофон с камерой", "Умный дом", "Пылесос-робот", "Часы с будильником", "Калькулятор", "Сканер", "Ксерокс", "Факс", "Пейджер", "Модем"] }
   ];
   var TIMES = [30, 60, 90];
   var TARGETS = [20, 30, 50];
   var KEY = "alias18-cfg";
+  var GKEY = "alias18-game";
+  var ALL_IDS = CATS.map(function (c) { return c.id; });
   var DEF = { n: 2, names: ["Текила", "Похмелье", "Брудершафт", "Шот"], time: 60, target: 30,
-              cats: ["bar", "love", "shame", "life"], penalty: true, sips: true };
+              cats: ALL_IDS.slice(), penalty: true, sips: true };
 
+  /* ---------- settings (remembered between visits) ---------- */
   var cfg = JSON.parse(JSON.stringify(DEF));
   try {
     var raw = localStorage.getItem(KEY);
     if (raw) {
-      var p = JSON.parse(raw);
-      cfg = Object.assign(cfg, p);
+      cfg = Object.assign(cfg, JSON.parse(raw));
       if (!Array.isArray(cfg.names) || cfg.names.length < 4) cfg.names = DEF.names.slice();
-      if (!Array.isArray(cfg.cats)) cfg.cats = DEF.cats.slice();
       if (TIMES.indexOf(cfg.time) < 0) cfg.time = DEF.time;
       if (TARGETS.indexOf(cfg.target) < 0) cfg.target = DEF.target;
       if (!(cfg.n >= 2 && cfg.n <= 4)) cfg.n = 2;
+      var okCats = Array.isArray(cfg.cats) ? cfg.cats.filter(function (id) { return ALL_IDS.indexOf(id) >= 0; }) : [];
+      // a list with ids from an older version means the themes changed: start with all of them
+      cfg.cats = (Array.isArray(cfg.cats) && okCats.length === cfg.cats.length && okCats.length) ? okCats : ALL_IDS.slice();
     }
   } catch (e) {}
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} }
+  function saveCfg() { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} }
 
+  /* ---------- state ---------- */
+  var G = { time: 60, target: 30, penalty: true, sips: true };   // settings of the running game
   var S = { teams: [], turn: 0, round: 1, deck: [], di: 0, log: [], cur: null, endAt: 0, leftMs: 0,
-            paused: false, phase: "setup", timer: null, lastShown: -1, wl: null };
+            paused: false, phase: "menu", timer: null, lastShown: -1, wl: null, early: false };
 
   function $(s) { return document.querySelector(s); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) {
@@ -408,11 +432,37 @@
     return a;
   }
 
-  var SCREENS = ["setup", "ready", "play", "review", "end"];
+  var SCREENS = ["menu", "setup", "ready", "play", "review", "end"];
+  var GAME_SCREENS = ["ready", "play", "review", "end"];
   function show(id) {
     SCREENS.forEach(function (s) { $("#s-" + s).hidden = (s !== id); });
     S.phase = id;
     window.scrollTo(0, 0);
+    if (GAME_SCREENS.indexOf(id) >= 0) saveGame();
+  }
+
+  /* ---------- saving the game ---------- */
+  function saveGame() {
+    try {
+      if (!S.teams.length || GAME_SCREENS.indexOf(S.phase) < 0) return;
+      var left = 0;
+      if (S.phase === "play") left = S.paused ? S.leftMs : Math.max(0, S.endAt - Date.now());
+      localStorage.setItem(GKEY, JSON.stringify({
+        v: 1, phase: S.phase, early: S.early, teams: S.teams, turn: S.turn, round: S.round, G: G,
+        deck: S.deck.map(function (d) { return [d.w, d.c]; }), di: S.di, log: S.log,
+        cur: S.cur ? [S.cur.w, S.cur.c] : null, left: left
+      }));
+    } catch (e) {}
+  }
+  function readGame() {
+    try {
+      var g = JSON.parse(localStorage.getItem(GKEY));
+      if (!g || g.v !== 1 || GAME_SCREENS.indexOf(g.phase) < 0) return null;
+      if (!Array.isArray(g.teams) || g.teams.length < 2 || g.teams.length > 4) return null;
+      if (!Array.isArray(g.deck) || !g.deck.length || !g.G) return null;
+      if (!(g.turn >= 0 && g.turn < g.teams.length)) return null;
+      return g;
+    } catch (e) { return null; }
   }
 
   /* ---------- sound / vibration / wake lock ---------- */
@@ -431,6 +481,29 @@
     try { if (navigator.wakeLock) navigator.wakeLock.request("screen").then(function (w) { S.wl = w; }, function () {}); } catch (e) {}
   }
   function unlock() { try { if (S.wl) { S.wl.release(); S.wl = null; } } catch (e) {} }
+
+  /* ---------- menu ---------- */
+  function renderMenu() {
+    var g = readGame();
+    $("#m-saved").hidden = !g;
+    $("#m-continue").hidden = !g;
+    $("#m-confirm").hidden = true;
+    $("#m-new").className = g ? "btn ghost wide" : "btn wide";
+    if (g) {
+      var over = g.phase === "end";
+      $("#m-continue").textContent = over ? "Итоги игры" : "Продолжить";
+      $("#m-saved-title").textContent = over ? "Игра закончена"
+        : "Раунд " + g.round + " · ход команды «" + g.teams[g.turn].name + "»";
+      $("#m-saved-sub").textContent = g.teams.map(function (t) { return t.name + " " + t.score; }).join(" · ");
+    }
+  }
+  function toMenu() {
+    clearInterval(S.timer);
+    unlock();
+    renderMenu();
+    show("menu");
+  }
+  function openSetup() { renderSetup(); show("setup"); }
 
   /* ---------- setup ---------- */
   function buildStatic() {
@@ -488,6 +561,7 @@
       updateStart();
     } else if (t.id === "opt-penalty") cfg.penalty = t.checked;
     else if (t.id === "opt-sips") cfg.sips = t.checked;
+    saveCfg();
   });
 
   /* ---------- game flow ---------- */
@@ -501,28 +575,30 @@
   }
   function newGame() {
     unlockAudio();
+    G = { time: cfg.time, target: cfg.target, penalty: cfg.penalty, sips: cfg.sips };
     S.teams = [];
     for (var i = 0; i < cfg.n; i++) {
       var nm = (cfg.names[i] || "").trim() || DEF.names[i];
       cfg.names[i] = nm;
       S.teams.push({ name: nm, score: 0 });
     }
-    save();
+    saveCfg();
     buildDeck();
-    S.turn = 0; S.round = 1;
+    S.turn = 0; S.round = 1; S.log = []; S.cur = null; S.early = false;
     showReady();
   }
 
   function board(el, hl) {
     el.innerHTML = S.teams.map(function (t, i) {
-      var pct = Math.max(0, Math.min(100, t.score / cfg.target * 100));
+      var pct = Math.max(0, Math.min(100, t.score / G.target * 100));
       return '<li class="' + (i === hl ? "cur" : "") + '"><span class="dot d' + i + '"></span><span class="tn">' + esc(t.name) +
         '</span><b>' + t.score + '</b><span class="bar"><i style="width:' + pct + '%;background:var(--t' + i + ')"></i></span></li>';
     }).join("");
   }
 
   function showReady() {
-    $("#r-round").textContent = "Раунд " + S.round + " · до " + cfg.target + " очков";
+    S.log = []; S.cur = null;
+    $("#r-round").textContent = "Раунд " + S.round + " · до " + G.target + " очков";
     $("#r-team").textContent = S.teams[S.turn].name;
     board($("#r-board"), S.turn);
     show("ready");
@@ -531,18 +607,27 @@
   function roundScore() {
     var ok = 0, skip = 0;
     S.log.forEach(function (e) { if (e.s === "ok") ok++; else if (e.s === "skip") skip++; });
-    return ok - (cfg.penalty ? skip : 0);
+    return ok - (G.penalty ? skip : 0);
   }
 
+  function showWord() {
+    $("#word").textContent = S.cur.w;
+    $("#w-cat").textContent = S.cur.c;
+  }
   function nextWord() {
     if (S.di >= S.deck.length) { S.deck = shuffle(S.deck); S.di = 0; }
     S.cur = S.deck[S.di++];
-    $("#word").textContent = S.cur.w;
-    $("#w-cat").textContent = S.cur.c;
+    showWord();
     var card = $("#card");
     card.classList.remove("pop");
     void card.offsetWidth;
     card.classList.add("pop");
+  }
+
+  function playHeader() {
+    $("#p-team").textContent = S.teams[S.turn].name;
+    $("#p-score").textContent = roundScore();
+    $("#b-skip-sub").textContent = G.penalty ? "−1 очко" : "без штрафа";
   }
 
   function startTurn() {
@@ -550,12 +635,10 @@
     S.log = [];
     S.paused = false;
     S.lastShown = -1;
-    S.endAt = Date.now() + cfg.time * 1000;
-    $("#p-team").textContent = S.teams[S.turn].name;
-    $("#p-score").textContent = "0";
+    S.endAt = Date.now() + G.time * 1000;
+    playHeader();
     $("#cover").hidden = true;
     $("#b-pause").textContent = "Пауза";
-    $("#b-skip-sub").textContent = cfg.penalty ? "−1 очко" : "без штрафа";
     nextWord();
     show("play");
     lock();
@@ -573,8 +656,9 @@
       $("#time").classList.toggle("low", low);
       $("#tbar").classList.toggle("low", low);
       if (left > 0 && left <= 5) { beep(880, 0.08); buzz(30); }
+      saveGame();
     }
-    $("#tbar").firstElementChild.style.transform = "scaleX(" + Math.max(0, Math.min(1, ms / (cfg.time * 1000))) + ")";
+    $("#tbar").firstElementChild.style.transform = "scaleX(" + Math.max(0, Math.min(1, ms / (G.time * 1000))) + ")";
     if (ms <= 0) endTurn();
   }
 
@@ -584,6 +668,7 @@
     $("#p-score").textContent = roundScore();
     buzz(ok ? 15 : 8);
     nextWord();
+    saveGame();
   }
 
   function pause() {
@@ -596,11 +681,14 @@
       $("#b-pause").textContent = "Продолжить";
     } else {
       S.paused = false;
+      S.lastShown = -1;
       S.endAt = Date.now() + S.leftMs;
       $("#cover").hidden = true;
       $("#b-pause").textContent = "Пауза";
+      lock();
       S.timer = setInterval(tick, 200);
     }
+    saveGame();
   }
 
   function endTurn() {
@@ -611,12 +699,13 @@
     beep(300, 0.5);
     buzz(300);
     if (S.cur) S.log.push({ w: S.cur.w, s: "none" });
+    S.cur = null;
     renderReview();
     show("review");
   }
 
   function sipsText(sc) {
-    if (!cfg.sips) return "";
+    if (!G.sips) return "";
     if (sc >= 5) return "Сильный ход. Раздай " + sc + " " + plural(sc, "глоток", "глотка", "глотков") + " тем, кто только слушал.";
     if (sc <= 0) return "Пустой ход. Штрафной тебе, остальные смотрят.";
     return "Нормально. Глотки не положены.";
@@ -625,7 +714,7 @@
   function renderReview() {
     $("#v-team").textContent = S.teams[S.turn].name;
     $("#v-words").innerHTML = S.log.map(function (e, i) {
-      var mark = e.s === "ok" ? "Засчитано" : e.s === "skip" ? (cfg.penalty ? "Пропуск −1" : "Пропуск") : "Не отмечено";
+      var mark = e.s === "ok" ? "Засчитано" : e.s === "skip" ? (G.penalty ? "Пропуск −1" : "Пропуск") : "Не отмечено";
       return '<li><button type="button" class="item ' + e.s + '" data-i="' + i + '"><span class="w">' + esc(e.w) +
              '</span><span class="m">' + mark + '</span></button></li>';
     }).join("");
@@ -642,6 +731,7 @@
     var it = S.log[+b.getAttribute("data-i")];
     it.s = it.s === "ok" ? "skip" : "ok";
     renderReview();
+    saveGame();
   });
 
   function applyTurn() {
@@ -653,30 +743,75 @@
     if (roundDone) {
       var top = Math.max.apply(null, S.teams.map(function (x) { return x.score; }));
       var leaders = S.teams.filter(function (x) { return x.score === top; });
-      if (top >= cfg.target && leaders.length === 1) { showEnd(false); return; }
+      if (top >= G.target && leaders.length === 1) { showEnd(false); return; }
     }
     showReady();
   }
 
   function showEnd(early) {
+    S.early = !!early;
     var sorted = S.teams.slice().sort(function (a, b) { return b.score - a.score; });
     var top = sorted[0].score;
     var leaders = sorted.filter(function (x) { return x.score === top; });
     $("#e-kicker").textContent = leaders.length > 1 ? "Ничья" : "Победитель";
     $("#e-team").textContent = leaders.map(function (x) { return x.name; }).join(" и ");
-    $("#e-sub").textContent = early ? "Игра закончена досрочно" : "Набрано " + top + " " + plural(top, "очко", "очка", "очков");
+    $("#e-sub").textContent = S.early ? "Игра закончена досрочно" : "Набрано " + top + " " + plural(top, "очко", "очка", "очков");
     $("#e-board").innerHTML = sorted.map(function (t) {
       var i = S.teams.indexOf(t);
-      var pct = Math.max(0, Math.min(100, t.score / Math.max(cfg.target, top) * 100));
+      var pct = Math.max(0, Math.min(100, t.score / Math.max(G.target, top, 1) * 100));
       return '<li><span class="dot d' + i + '"></span><span class="tn">' + esc(t.name) + '</span><b>' + t.score +
              '</b><span class="bar"><i style="width:' + pct + '%;background:var(--t' + i + ')"></i></span></li>';
     }).join("");
     show("end");
   }
 
+  /* ---------- continue a saved game ---------- */
+  function restorePlay(left) {
+    clearInterval(S.timer);
+    S.paused = true;
+    S.leftMs = left;
+    S.lastShown = -1;
+    playHeader();
+    showWord();
+    var sec = Math.ceil(left / 1000);
+    $("#time").textContent = sec;
+    $("#time").classList.toggle("low", sec <= 10);
+    $("#tbar").classList.toggle("low", sec <= 10);
+    $("#tbar").firstElementChild.style.transform = "scaleX(" + Math.max(0, Math.min(1, left / (G.time * 1000))) + ")";
+    $("#cover").hidden = false;
+    $("#b-pause").textContent = "Продолжить";
+    show("play");
+  }
+  function resumeGame() {
+    var g = readGame();
+    if (!g) { renderMenu(); return; }
+    unlockAudio();
+    G = g.G;
+    S.teams = g.teams; S.turn = g.turn; S.round = g.round;
+    S.deck = g.deck.map(function (d) { return { w: d[0], c: d[1] }; });
+    S.di = Math.max(0, Math.min(g.di || 0, S.deck.length));
+    S.log = Array.isArray(g.log) ? g.log : [];
+    S.cur = g.cur ? { w: g.cur[0], c: g.cur[1] } : null;
+    S.early = !!g.early;
+    if (g.phase === "play" && S.cur) restorePlay(g.left || 0);
+    else if (g.phase === "review") { renderReview(); show("review"); }
+    else if (g.phase === "end") showEnd(S.early);
+    else showReady();
+  }
+
   /* ---------- wiring ---------- */
+  $("#m-continue").addEventListener("click", resumeGame);
+  $("#m-new").addEventListener("click", function () {
+    if (readGame()) { $("#m-confirm").hidden = false; $("#m-yes").focus(); }
+    else openSetup();
+  });
+  $("#m-yes").addEventListener("click", openSetup);
+  $("#m-no").addEventListener("click", function () { $("#m-confirm").hidden = true; });
+  $("#s-back").addEventListener("click", toMenu);
   $("#start").addEventListener("click", newGame);
   $("#go").addEventListener("click", startTurn);
+  $("#ready-menu").addEventListener("click", toMenu);
+  $("#end-menu").addEventListener("click", toMenu);
   $("#quit-ready").addEventListener("click", function () { showEnd(true); });
   $("#b-ok").addEventListener("click", function () { answer(true); });
   $("#b-skip").addEventListener("click", function () { answer(false); });
@@ -684,7 +819,7 @@
   $("#b-end").addEventListener("click", endTurn);
   $("#v-next").addEventListener("click", applyTurn);
   $("#rematch").addEventListener("click", newGame);
-  $("#newgame").addEventListener("click", function () { renderSetup(); show("setup"); });
+  $("#newgame").addEventListener("click", openSetup);
 
   document.addEventListener("keydown", function (e) {
     if (S.phase !== "play") return;
@@ -695,10 +830,12 @@
   document.addEventListener("visibilitychange", function () {
     if (document.hidden && S.phase === "play" && !S.paused) pause();
   });
+  window.addEventListener("pagehide", function () { saveGame(); });
 
   buildStatic();
   renderSetup();
-  show("setup");
+  renderMenu();
+  show("menu");
 })();
 </script>
 </body>
